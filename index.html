@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Ujian Online Terkunci</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #3b82f6;
+      --primary-glow: rgba(59, 130, 246, 0.5);
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.4);
+      --danger: #ef4444;
+      --danger-glow: rgba(239, 68, 68, 0.5);
+      --dark-bg: #090d16;
+      --card-bg: rgba(17, 24, 39, 0.78);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--dark-bg);
+      color: #f8fafc;
+    }
+
+    @media print {
+      html, body { display: none !important; }
+    }
+
+    /* Canvas Partikel Latar Belakang */
+    #bg-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Overlay Layar Awal, Pelanggaran, & Selesai */
+    .overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      z-index: 9999;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.75) 0%, rgba(9, 13, 22, 0.96) 100%);
+      backdrop-filter: blur(6px);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Kartu Glassmorphism */
+    .glass-card {
+      position: relative;
+      z-index: 10;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 36px 32px;
+      max-width: 540px;
+      width: 100%;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 30px rgba(59, 130, 246, 0.15);
+      animation: cardEntrance 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes cardEntrance {
+      0% { opacity: 0; transform: translateY(30px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Ikon Perisai Mengambang */
+    .shield-icon {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 18px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.45);
+      animation: floatIcon 3s ease-in-out infinite;
+    }
+
+    @keyframes floatIcon {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .badge-security {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #60a5fa;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .glass-card h1 {
+      font-size: 26px;
+      font-weight: 800;
+      background: linear-gradient(to right, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+
+    .rules-list {
+      text-align: left;
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin: 18px 0 24px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+    .rules-list li {
+      list-style: none;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .rules-list li:last-child { margin-bottom: 0; }
+
+    /* Tombol Modern dengan Efek Kilau (Shimmer) */
+    button {
+      position: relative;
+      overflow: hidden;
+      padding: 14px 28px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+      width: 100%;
+      box-shadow: 0 8px 20px var(--success-glow);
+    }
+    .btn-start:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(16, 185, 129, 0.6);
+    }
+    .btn-start:active { transform: translateY(0); }
+
+    .btn-start::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 50%; height: 100%;
+      background: linear-gradient(to right, transparent, rgba(255,255,255,0.3), transparent);
+      transform: skewX(-25deg);
+      animation: shimmer 3s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { left: -100%; }
+      40%, 100% { left: 150%; }
+    }
+
+    /* Header Atas Saat Ujian */
+    .exam-header {
+      height: 60px;
+      background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      position: relative;
+      z-index: 600;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #34d399;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulseGreen 1.8s infinite;
+    }
+
+    @keyframes pulseGreen {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .exam-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .btn-finish {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+      padding: 9px 18px;
+      font-size: 13.5px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+    }
+    .btn-finish:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(239, 68, 68, 0.55);
+    }
+
+    #exam-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      transition: filter 0.15s ease;
+      position: relative;
+      z-index: 20;
+    }
+
+    .full-gform-wrapper {
+      width: 100%;
+      height: calc(100% - 60px);
+      background-color: #f8fafc;
+      position: relative;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    .blur-protection {
+      filter: blur(25px) brightness(0) !important;
+      pointer-events: none !important;
+    }
+
+    /* Watermark Rapat */
+    #watermark-grid {
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      pointer-events: none;
+      z-index: 550;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      align-content: space-around;
+      transform: rotate(-28deg);
+      overflow: hidden;
+    }
+
+    .wm-item {
+      font-size: 14px;
+      font-weight: 800;
+      color: rgba(15, 23, 42, 0.075);
+      padding: 18px 25px;
+      white-space: nowrap;
+      letter-spacing: 1px;
+    }
+
+    /* Layar Pelanggaran dengan Animasi Getar & Radar Merah */
+    @keyframes alarmBlink {
+      0%, 100% { background: radial-gradient(circle, #7f1d1d 0%, #450a0a 100%); }
+      50% { background: radial-gradient(circle, #b91c1c 0%, #7f1d1d 100%); }
+    }
+    .alarm-active {
+      animation: alarmBlink 0.6s infinite;
+    }
+
+    .shake-card {
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      box-shadow: 0 0 40px rgba(239, 68, 68, 0.5);
+      animation: shakeAnim 0.45s ease-in-out;
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-12px); }
+      40% { transform: translateX(12px); }
+      60% { transform: translateX(-8px); }
+      80% { transform: translateX(8px); }
+    }
+
+    .violation-badge {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 8px 18px;
+      border-radius: 10px;
+      margin: 14px 0 20px;
+      font-size: 15px;
+    }
+
+    @media (max-width: 600px) {
+      .exam-title { display: none; }
+      .glass-card { padding: 26px 20px; }
+      .glass-card h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body oncontextmenu="return false;" ondragstart="return false;">
+
+  <!-- Canvas Animasi Partikel Latar Belakang -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- 1. Layar Mulai Ujian -->
+  <div id="start-screen" class="overlay">
+    <div class="glass-card">
+      <div class="shield-icon">🛡️</div>
+      <div class="badge-security">Sistem Ujian Terproteksi</div>
+      <h1>Peraturan Ujian Online</h1>
+      <p style="font-size: 14.5px; color: #94a3b8; line-height: 1.5;">
+        Sebelum memulai, pastikan Anda memahami ketentuan keamanan berikut:
+      </p>
+      
+      <ul class="rules-list">
+        <li><span>🖥️</span> <span>Ujian otomatis berjalan dalam mode <b>Layar Penuh (Fullscreen)</b>.</span></li>
+        <li><span>🚫</span> <span>Dilarang berpindah tab, membuka aplikasi lain, atau keluar layar penuh.</span></li>
+        <li><span>🔒</span> <span>Fitur <b>Copy-Paste</b> dan <b>Screenshot</b> dinonaktifkan dengan watermark.</span></li>
+        <li><span>🚨</span> <span>Pelanggaran akan membunyikan <b>alarm peringatan</b> dan dicatat sistem (Maks. 3x).</span></li>
+      </ul>
+
+      <button class="btn-start" onclick="mulaiUjian()">Mulai Ujian Sekarang →</button>
+    </div>
+  </div>
+
+  <!-- 2. Layar Peringatan Pelanggaran -->
+  <div id="warning-screen" class="overlay hidden alarm-active">
+    <div class="glass-card shake-card" style="background: rgba(69, 10, 10, 0.85);">
+      <div style="font-size: 52px; margin-bottom: 10px;">🚨</div>
+      <h1 style="-webkit-text-fill-color: #ffffff;">PELANGGARAN TERDETEKSI!</h1>
+      <p id="warning-text" style="margin-top: 10px; font-size: 15.5px; color: #fecaca; line-height: 1.5;">
+        Anda terdeteksi melakukan pelanggaran aturan ujian!
+      </p>
+      <div class="violation-badge">
+        Status Pelanggaran: <b id="violation-count" style="color: #fbbf24; font-size: 18px;">0</b> / 3
+      </div>
+      <button class="btn-start" style="background: linear-gradient(135deg, #f59e0b, #d97706);" onclick="kembaliKeUjian()">
+        Matikan Alarm & Kembali ke Ujian
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. Layar Selesai -->
+  <div id="end-screen" class="overlay hidden" style="background: radial-gradient(circle, #064e3b 0%, #022c22 100%);">
+    <div class="glass-card" style="border-color: rgba(52, 211, 153, 0.3);">
+      <div class="shield-icon" style="background: linear-gradient(135deg, #10b981, #059669);">✅</div>
+      <div class="badge-security" style="color: #34d399; border-color: rgba(52, 211, 153, 0.3);">Sesi Berakhir</div>
+      <h1>Ujian Telah Selesai</h1>
+      <p style="margin-top: 10px; color: #a7f3d0; font-size: 15px; line-height: 1.6;">
+        Terima kasih telah mengerjakan ujian dengan jujur. Anda sekarang diperbolehkan menutup halaman browser ini.
+      </p>
+    </div>
+  </div>
+
+  <!-- 4. Area Ujian Layar Penuh -->
+  <div id="exam-container" class="hidden">
+    <!-- Grid Watermark Rapat -->
+    <div id="watermark-grid"></div>
+    
+    <!-- Header Atas -->
+    <div class="exam-header">
+      <div class="header-left">
+        <div class="live-indicator">
+          <span class="pulse-dot"></span>
+          <span>PENGAWASAN AKTIF</span>
+        </div>
+        <div class="exam-title">Portal Ujian Online</div>
+      </div>
+      <button class="btn-finish" onclick="selesaiUjian()">Selesai Ujian & Keluar</button>
+    </div>
+
+    <!-- Google Form Penuh 100% -->
+    <div class="full-gform-wrapper">
+      <iframe id="gform" src="https://docs.google.com/forms/d/e/1FAIpQLSei47VnJadjV_Wwlcs85pNeiBbw3DXHB35ijtIF7nKyxxrcXA/viewform?embedded=true" frameborder="0" marginheight="0" marginwidth="0">
+        Memuat formulir...
+      </iframe>
+    </div>
+  </div>
+
+  <script>
+    /* ================= ANIMASI PARTIKEL LATAR BELAKANG ================= */
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.vx = (Math.random() - 0.5) * 0.6;
+        this.vy = (Math.random() - 0.5) * 0.6;
+        this.radius = Math.random() * 2 + 1;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(96, 165, 250, 0.45)';
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 55; i++) particles.push(new Particle());
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 130) {
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(59, 130, 246, ${0.18 - dist / 750})`;
+            ctx.lineWidth = 1;
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    /* ================= LOGIKA SISTEM UJIAN & ALARM ================= */
+    let ujianBerlangsung = false;
+    let pelanggaran = 0;
+    const maksimalPelanggaran = 3;
+
+    let audioCtx = null;
+    let alarmInterval = null;
+
+    const startScreen = document.getElementById('start-screen');
+    const warningScreen = document.getElementById('warning-screen');
+    const endScreen = document.getElementById('end-screen');
+    const examContainer = document.getElementById('exam-container');
+    const violationCountEl = document.getElementById('violation-count');
+    const warningTextEl = document.getElementById('warning-text');
+
+    function siapkanAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function bunyikanSatuSiklusSirine() {
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const osc = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(620, audioCtx.currentTime + 0.25);
+
+      gainNode.gain.setValueAtTime(0.45, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.48);
+
+      osc.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.5);
+    }
+
+    function mulaiAlarm() {
+      hentikanAlarm();
+      bunyikanSatuSiklusSirine();
+      alarmInterval = setInterval(bunyikanSatuSiklusSirine, 550);
+    }
+
+    function hentikanAlarm() {
+      if (alarmInterval) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }
+    }
+
+    function buatWatermarkPenuh() {
+      const grid = document.getElementById('watermark-grid');
+      const teksWM = "UJIAN RESMI • DILARANG MENYALIN • ANTI CHEAT • ";
+      let html = "";
+      for (let i = 0; i < 180; i++) {
+        html += `<div class="wm-item">${teksWM}</div>`;
+      }
+      grid.innerHTML = html;
+    }
+    buatWatermarkPenuh();
+
+    document.addEventListener("copy", (e) => {
+      e.preventDefault();
+      const teksPalsu = "⚠️ [PERINGATAN SISTEM UJIAN] DILARANG MENYALIN SOAL! x9#kL2@mP8$qW1&zR5*vN0!_WATERMARK_UJIAN_TERKUNCI_882910";
+      if (e.clipboardData) {
+        e.clipboardData.setData("text/plain", teksPalsu);
+      }
+      catatPelanggaran("Mencoba menyalin (Copy) teks soal");
+    });
+
+    document.addEventListener("cut", (e) => e.preventDefault());
+    document.addEventListener("paste", (e) => e.preventDefault());
+
+    function aktifkanFullscreen() {
+      const elem = document.documentElement;
+      if (elem.requestFullscreen) {
+        elem.requestFullscreen().catch(() => {});
+      } else if (elem.webkitRequestFullscreen) {
+        elem.webkitRequestFullscreen();
+      } else if (elem.msRequestFullscreen) {
+        elem.msRequestFullscreen();
+      }
+    }
+
+    function matikanFullscreen() {
+      if (document.exitFullscreen && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function mulaiUjian() {
+      siapkanAudio();
+      ujianBerlangsung = true;
+      startScreen.classList.add('hidden');
+      examContainer.classList.remove('hidden');
+      aktifkanFullscreen();
+    }
+
+    function kembaliKeUjian() {
+      if (pelanggaran >= maksimalPelanggaran) {
+        alert("Batas pelanggaran terlampaui! Ujian dikunci.");
+        return;
+      }
+      hentikanAlarm();
+      warningScreen.classList.add('hidden');
+      examContainer.classList.remove('hidden');
+      examContainer.classList.remove('blur-protection');
+      aktifkanFullscreen();
+    }
+
+    function selesaiUjian() {
+      const konfirmasi = confirm("Pastikan Anda sudah menekan tombol 'Kirim / Submit' pada formulir sebelum keluar. Lanjutkan keluar?");
+      if (konfirmasi) {
+        ujianBerlangsung = false;
+        hentikanAlarm();
+        matikanFullscreen();
+        examContainer.classList.add('hidden');
+        warningScreen.classList.add('hidden');
+        endScreen.classList.remove('hidden');
+      }
+    }
+
+    function catatPelanggaran(alasan) {
+      if (!ujianBerlangsung) return;
+      
+      pelanggaran++;
+      violationCountEl.textContent = pelanggaran;
+      examContainer.classList.add('hidden');
+      warningScreen.classList.remove('hidden');
+
+      mulaiAlarm();
+
+      if (pelanggaran >= maksimalPelanggaran) {
+        warningTextEl.innerHTML = `Anda melanggar aturan sebanyak <b>${maksimalPelanggaran} kali</b> (${alasan}). Akses ujian telah diblokir permanen. Silakan hubungi pengawas untuk mematikan alarm.`;
+        document.querySelector('#warning-screen button').style.display = 'none';
+      } else {
+        warningTextEl.textContent = `Pelanggaran terdeteksi: ${alasan}. Jangan keluar atau menyalin soal!`;
+      }
+    }
+
+    function bersihkanClipboard() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText("⚠️ AKSES SCREENSHOT DIBLOKIR [WATERMARK-UJIAN-99182]").catch(() => {});
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && ujianBerlangsung) {
+        examContainer.classList.add('blur-protection');
+        catatPelanggaran("Berpindah tab atau meminimalkan browser");
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (ujianBerlangsung) {
+        setTimeout(() => {
+          if (document.activeElement && document.activeElement.tagName === "IFRAME") {
+            return;
+          }
+          examContainer.classList.add('blur-protection');
+          catatPelanggaran("Membuka aplikasi lain atau alat tangkapan layar");
+        }, 150);
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && ujianBerlangsung) {
+        catatPelanggaran("Keluar dari mode layar penuh (Fullscreen)");
+      }
+    });
+
+    document.addEventListener("keyup", (e) => {
+      if (ujianBerlangsung && e.key === "PrintScreen") {
+        bersihkanClipboard();
+        examContainer.classList.add('blur-protection');
+        catatPelanggaran("Mencoba mengambil tangkapan layar (PrintScreen)");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!ujianBerlangsung) return;
+
+      if (e.key === "PrintScreen") {
+        e.preventDefault();
+        bersihkanClipboard();
+        examContainer.classList.add('blur-protection');
+        catatPelanggaran("Mencoba mengambil tangkapan layar (PrintScreen)");
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && ["s", "S", "3", "4", "5"].includes(e.key)) {
+        e.preventDefault();
+        bersihkanClipboard();
+        examContainer.classList.add('blur-protection');
+        catatPelanggaran("Mencoba menggunakan pintasan tangkapan layar");
+      }
+
+      if (
+        e.key === "F12" ||
+        (e.ctrlKey && ["c", "C", "v", "V", "x", "X", "a", "A", "p", "P", "s", "S", "u", "U"].includes(e.key)) ||
+        (e.metaKey && ["c", "C", "v", "V", "x", "X", "a", "A", "p", "P", "s", "S"].includes(e.key))
+      ) {
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener("beforeunload", (e) => {
+      if (ujianBerlangsung) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+  </script>
+</body>
+</html>
